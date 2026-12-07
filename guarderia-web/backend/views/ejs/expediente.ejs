@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expediente de <%= reporte.menor.nombres %> <%= reporte.menor.apellido_paterno %></title>
+  <style>
+    body{font:15px/1.45 Arial,sans-serif;color:#18212b;margin:2rem auto;max-width:900px;padding:0 1rem}h1,h2{color:#17324d}h2{margin-top:1.7rem;border-bottom:1px solid #ccd5df;padding-bottom:.3rem}.meta{color:#465564}.actions{margin-bottom:1.5rem}table{border-collapse:collapse;width:100%;margin:.7rem 0 1.2rem}th,td{border:1px solid #cbd3dc;padding:.45rem;text-align:left;vertical-align:top}th{background:#eef2f6}.notice{margin-top:2rem;padding:.8rem;background:#f3f5f7}@media print{body{margin:0;max-width:none}.actions{display:none}h2{break-after:avoid}tr{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <div class="actions"><button onclick="window.print()">Imprimir o guardar PDF</button></div>
+  <h1>Expediente infantil</h1>
+  <p class="meta">Generado <%= reporte.exportado_at %> UTC · Solo ADMIN</p>
+  <h2>Datos del menor</h2>
+  <table><tbody>
+    <tr><th>Código</th><td><%= reporte.menor.codigo %></td></tr>
+    <tr><th>Nombre</th><td><%= reporte.menor.nombres %> <%= reporte.menor.apellido_paterno %> <%= reporte.menor.apellido_materno || '' %></td></tr>
+    <tr><th>Fecha de nacimiento</th><td><%= reporte.menor.fecha_nacimiento %></td></tr>
+    <tr><th>CURP</th><td><%= reporte.menor.curp || 'No registrada' %></td></tr>
+    <tr><th>Estado</th><td><%= reporte.menor.estatus %></td></tr>
+    <tr><th>Registro Civil</th><td><%= reporte.menor.registro_civil_validado ? 'Validado' : 'Pendiente' %></td></tr>
+    <tr><th>Categoría por edad</th><td><%= reporte.menor.categoria_edad || 'Fuera de rango' %></td></tr>
+  </tbody></table>
+  <h2>Documentos registrados</h2>
+  <% if (!reporte.documentos.length) { %><p>Sin documentos registrados.</p><% } else { %>
+  <table><thead><tr><th>Tipo</th><th>Uso</th><th>Validado</th><th>Registro UTC</th></tr></thead><tbody>
+  <% reporte.documentos.forEach(d => { %><tr><td><%= d.tipo %></td><td><%= d.uso %></td><td><%= d.validado ? 'Sí' : 'No' %></td><td><%= d.registrado_at %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <h2>Historial de grupos</h2>
+  <% if (!reporte.historial_grupos.length) { %><p>Sin asignaciones registradas.</p><% } else { %>
+  <table><thead><tr><th>Grupo</th><th>Inicio</th><th>Fin</th><th>Motivo</th></tr></thead><tbody>
+  <% reporte.historial_grupos.forEach(h => { %><tr><td><%= h.codigo %> · <%= h.grupo %></td><td><%= h.fecha_inicio %></td><td><%= h.fecha_fin || 'Actual' %></td><td><%= h.motivo || '' %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <h2>Personas autorizadas</h2>
+  <% if (!reporte.autorizados.length) { %><p>Sin personas vinculadas.</p><% } else { %>
+  <table><thead><tr><th>Nombre</th><th>Relación</th><th>Teléfono</th><th>Puede recoger</th><th>Restricción judicial</th><th>Vigencia</th></tr></thead><tbody>
+  <% reporte.autorizados.forEach(a => { %><tr><td><%= a.nombre %></td><td><%= a.parentesco %> · <%= a.tipo %></td><td><%= a.telefono || 'No registrado' %></td><td><%= a.puede_recoger ? 'Sí' : 'No' %></td><td><%= a.restriccion_judicial ? `Sí${a.respaldo_documentado ? ' · respaldo registrado' : ''}` : 'No' %></td><td><%= a.fecha_inicio %> a <%= a.fecha_fin || 'sin fecha de fin' %> · <%= a.vigente ? 'Vigente' : 'No vigente' %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <h2>Gafetes</h2>
+  <% if (!reporte.gafetes.length) { %><p>Sin gafetes emitidos.</p><% } else { %>
+  <table><thead><tr><th>Número</th><th>Estado</th><th>Emisión</th></tr></thead><tbody>
+  <% reporte.gafetes.forEach(g => { %><tr><td><%= g.numero %></td><td><%= g.estado %></td><td><%= g.fecha_emision %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <h2>Asistencia e inspecciones</h2>
+  <% if (!reporte.asistencias.length) { %><p>Sin asistencias registradas.</p><% } else { %>
+  <table><thead><tr><th>Fecha</th><th>Ingreso</th><th>Resultado</th><th>Síntomas/lesiones</th><th>Área</th><th>Observaciones</th></tr></thead><tbody>
+  <% reporte.asistencias.forEach(a => { %><tr><td><%= a.fecha %></td><td><%= a.ingreso_at %></td><td><%= a.resultado %></td><td><%= a.presenta_sintomas ? 'Sí' : 'No' %> / <%= a.tiene_lesiones ? 'Sí' : 'No' %></td><td><%= a.area || 'No registrada' %></td><td><%= a.inspeccion_observaciones || a.observaciones || a.motivo_rechazo || '' %></td></tr><% }) %>
+  </tbody></table><% } %>
+  <h2>Incidencias y atención clínica</h2>
+  <% if (!reporte.atenciones.length && !reporte.mediciones.length && !reporte.lesiones.length) { %><p>Sin incidencias clínicas registradas.</p><% } else { %>
+  <% if (reporte.atenciones.length) { %><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Motivo</th><th>Acciones</th><th>Observaciones</th><th>Recolección</th></tr></thead><tbody><% reporte.atenciones.forEach(a => { %><tr><td><%= a.atendido_at %></td><td><%= a.tipo_incidente || 'Atención general' %></td><td><%= a.motivo %></td><td><%= a.acciones || '' %></td><td><%= a.observaciones || '' %></td><td><%= a.requiere_recoleccion ? 'Sí' : 'No' %></td></tr><% }) %></tbody></table><% } %>
+  <% if (reporte.mediciones.length) { %><h3>Mediciones</h3><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Peso kg</th><th>Talla cm</th><th>Periodo</th></tr></thead><tbody><% reporte.mediciones.forEach(m => { %><tr><td><%= m.fecha %></td><td><%= m.tipo %></td><td><%= m.peso_kg %></td><td><%= m.talla_cm %></td><td><%= m.periodo_mensual || '' %></td></tr><% }) %></tbody></table><% } %>
+  <% if (reporte.lesiones.length) { %><h3>Lesiones documentadas</h3><table><thead><tr><th>Ubicación</th><th>Descripción</th><th>Causa reportada</th><th>Estado</th></tr></thead><tbody><% reporte.lesiones.forEach(l => { %><tr><td><%= l.ubicacion %></td><td><%= l.descripcion %></td><td><%= l.causa_reportada || '' %></td><td><%= l.estado || '' %></td></tr><% }) %></tbody></table><% } %><% } %>
+  <h2>Medicamentos</h2>
+  <% if (!reporte.medicamentos.length) { %><p>Sin registros de medicamentos.</p><% } else { %><table><thead><tr><th>Fecha/hora</th><th>Medicamento</th><th>Dosis</th><th>Estado</th><th>Resultado</th><th>Motivo/observaciones</th></tr></thead><tbody><% reporte.medicamentos.forEach(m => { %><tr><td><%= m.fecha_programada %> <%= m.hora %></td><td><%= m.medicamento %></td><td><%= m.dosis %> <%= m.unidad %></td><td><%= m.estado %></td><td><%= m.resultado || '' %></td><td><%= m.motivo_resultado || m.observaciones || '' %></td></tr><% }) %></tbody></table><% } %>
+  <h2>Alimentación y actividades</h2>
+  <% if (!reporte.alimentacion.length && !reporte.actividades.length) { %><p>Sin registros de alimentación o actividades.</p><% } else { %>
+  <% if (reporte.alimentacion.length) { %><h3>Alimentación</h3><table><thead><tr><th>Fecha/hora</th><th>Comida</th><th>Ración</th><th>Platillo</th><th>Observaciones</th></tr></thead><tbody><% reporte.alimentacion.forEach(a => { %><tr><td><%= a.registrado_at %></td><td><%= a.tipo_comida %></td><td><%= a.racion %></td><td><%= a.platillo || 'Sin consumo' %></td><td><%= a.observaciones || '' %></td></tr><% }) %></tbody></table><% } %>
+  <% if (reporte.actividades.length) { %><h3>Actividades</h3><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Descripción</th><th>Observaciones</th></tr></thead><tbody><% reporte.actividades.forEach(a => { %><tr><td><%= a.fecha %></td><td><%= a.titulo %></td><td><%= a.descripcion || '' %></td><td><%= a.participacion || '' %></td></tr><% }) %></tbody></table><% } %><% } %>
+  <h2>Salidas</h2>
+  <% if (!reporte.salidas.length) { %><p>Sin salidas registradas.</p><% } else { %><table><thead><tr><th>Fecha/hora</th><th>Receptor</th><th>Método</th><th>Identidad verificada</th><th>Confirmación</th></tr></thead><tbody><% reporte.salidas.forEach(s => { %><tr><td><%= s.entregado_at %></td><td><%= s.receptor || s.nombre_portador_gafete || 'Gafete' %></td><td><%= s.metodo_verificacion %></td><td><%= s.identidad_verificada ? 'Sí' : 'No' %></td><td><%= s.confirmacion ? 'Sí' : 'No' %></td></tr><% }) %></tbody></table><% } %>
+  <p class="notice">Documento interno de auditoría para ADMIN. Incluye historiales operativos y clínicos autorizados; no contiene archivos adjuntos, rutas privadas, hashes ni credenciales. No acredita integración o envío oficial al DIF.</p>
+</body>
+</html>
